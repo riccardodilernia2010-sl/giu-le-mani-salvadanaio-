@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Il mio salvadanaio</title>
+<meta name="claude:search" content="Un salvadanaio digitale in italiano. Si creano progetti di risparmio con un obiettivo annuale e si segnano le somme giorno per giorno su un calendario.">
+<style>
+:root{--bg:#cde8fa;--card:#fff;--tx:#2e2a26;--mu:#57606a;--ac:#2f6f5e;--on:#fff;--soft:#e3eee9;--ln:#e6ded4;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+section{box-shadow:0 6px 20px rgba(60,45,30,.08)}
+#tabs .card{display:flex;gap:12px;align-items:center;text-align:left;padding:10px;border-radius:16px}
+#tabs .card.on{border:2px solid var(--ac)}
+.card img,.card .ph{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:var(--soft);display:grid;place-items:center;font-size:1.8rem}
+.card b,.card small{display:block}
+#pick{display:block;margin-top:8px;cursor:pointer;text-decoration:underline}h1{text-align:center;font-size:1.8rem!important}
+#msg{color:var(--tx)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px}
+section{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+h1{font-size:1.4rem;margin:0 0 12px}
+button,input{font:inherit;color:inherit;border:1px solid var(--ln);background:var(--card);border-radius:10px;padding:9px 12px}
+input{width:100%;min-width:0}
+button{cursor:pointer}.p{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}.row b{flex:1;text-align:center;text-transform:capitalize}
+#tabs{display:grid;gap:8px;margin-bottom:12px}
+.big{font-size:2rem;font-weight:700}.mu{color:var(--mu);font-size:.9rem}
+.bar{height:12px;background:var(--soft);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ac)}
+#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px;text-align:center}
+#cal button{padding:4px 0;min-height:48px;font-size:.8rem}#cal button small{display:block;font-weight:700}
+#cal .has{background:var(--soft)}#cal .sel{border:2px solid var(--ac)}
+#proj section{background:var(--soft);border:3px solid var(--ac)}
+#proj .bar{background:var(--card)}
+#cal .has{background:var(--ac);color:var(--on)}#cal .has.sel{border-color:var(--tx)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 15% 10%,#fff 0,transparent 35%),radial-gradient(circle at 90% 55%,#e8faff 0,transparent 40%),linear-gradient(150deg,#bfe6ff,#7fcaf7 50%,#c5ecff)}
+section,#tabs button{background:linear-gradient(135deg,rgba(255,255,255,.8),rgba(255,255,255,.4));border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1px 0 #fff,0 8px 24px rgba(20,100,170,.2);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+#proj section{background:linear-gradient(135deg,rgba(255,255,255,.75),var(--soft) 55%,rgba(255,255,255,.55))}
+#swipe{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;align-items:flex-start}#swipe>section{flex:0 0 100%;scroll-snap-align:start}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#cde8fa">
+<meta name="apple-mobile-web-app-title" content="Giù le Mani">
+</head>
+<body>
+<main>
+<h1>🐷 Giù le Mani</h1>
+<p class="mu" id="msg">Carico i tuoi dati…</p>
+<div id="app" hidden>
+<div id="tabs"></div>
+<section id="form">
+<b>Nuovo progetto</b>
+<div class="row"><input id="name" placeholder="Nome (es. Vacanze)" maxlength="30"></div>
+<div class="row"><input id="goal" type="number" min="1" placeholder="Quota in €"><input id="year" type="number" aria-label="Anno"></div>
+<div class="row"><button class="p" id="create">Crea progetto</button></div>
+</section>
+<div id="proj">
+<section><div class="mu" id="title"></div><div class="big" id="tot"></div><div class="bar"><i id="fill"></i></div><div id="left" class="mu"></div><label id="pick" class="mu">📷 Scegli la foto del progetto<input id="photo" type="file" accept="image/*" hidden></label></section>
+<p class="mu">Scorri di lato per i prelievi →</p>
+<div id="swipe"><section>
+<div class="row"><button id="prev" aria-label="Mese precedente">‹</button><b id="month"></b><button id="next" aria-label="Mese successivo">›</button></div>
+<div id="cal"></div>
+<div id="edit" hidden><div class="row"><span id="day" class="mu"></span></div><div class="row"><input id="amt" type="number" min="0" step="0.01" placeholder="€ messi quel giorno"><button class="p" id="save">Salva</button></div></div>
+</section>
+<section><b>💸 Prelievi</b><div id="sums" class="mu"></div>
+<div class="row"><input id="wd" type="date" aria-label="Data"><input id="wv" type="number" min="0.01" step="0.01" placeholder="€ tolti"></div>
+<div class="row"><button class="p" id="take">Togli dal conto</button></div><div id="werr" class="mu"></div><div id="list"></div></section></div>
+<button id="del">Elimina progetto</button>
+</div>
+</div>
+<footer class="mu" style="text-align:left;margin-top:16px">Applicazione creata e pensata da Riccardo Di Lernia, 16 anni, Torino.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), eur=n=>n.toLocaleString("it-IT",{style:"currency",currency:"EUR"});
+const now=new Date();
+let P={},cur=null,view=new Date(now.getFullYear(),now.getMonth(),1),sel=null,db=null,path="",adding=false;
+const KEY="salvadanaio";
+async function put(id){
+ try{
+  if(db){const r=db.doc(path+"/"+id);P[id]?await r.set(P[id]):await r.delete()}
+  else localStorage.setItem(KEY,JSON.stringify(P));
+ }catch(e){$("msg").hidden=false;$("msg").textContent="Salvataggio non riuscito, riprova."}
+}
+function render(){
+ if(!P[cur])cur=Object.keys(P)[0]||null;
+ $("tabs").replaceChildren(...Object.keys(P).map(card),btn("+ Progetto","",()=>{adding=true;render()}));
+ const p=P[cur];
+ $("form").hidden=!(adding||!p);$("proj").hidden=adding||!p;
+ if(!p)return;
+ const tot=saldo(p);
+ outs(p);
+ $("proj").style.setProperty("--ac",color(cur));$("proj").style.setProperty("--soft",color(cur)+"2e");
+ $("title").textContent=p.name+" · obiettivo "+eur(p.goal)+" nel "+p.year;
+ $("tot").textContent=eur(tot);
+ $("fill").style.width=Math.min(100,tot/p.goal*100)+"%";
+ const rest=p.goal-tot, weeks=Math.ceil((new Date(p.year,11,31,23,59)-now)/6048e5);
+ $("left").textContent=rest<=0?"Obiettivo raggiunto! 🎉":"Mancano "+eur(rest)+(p.year>=now.getFullYear()&&weeks>0?" · circa "+eur(rest/weeks)+" a settimana":"");
+ const y=view.getFullYear(),m=view.getMonth();
+ $("month").textContent=view.toLocaleDateString("it-IT",{month:"long",year:"numeric"});
+ const cells=["L","M","M","G","V","S","D"].map(d=>el("span",d,"mu"));
+ for(let i=(view.getDay()+6)%7;i>0;i--)cells.push(el("span",""));
+ for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+  const k=y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),v=p.entries[k];
+  const b=btn(d,(v?"has ":"")+(k===sel?"sel":""),()=>{sel=k;$("amt").value=v||"";render()});
+  if(v)b.append(el("small","€"+v.toLocaleString("it-IT")));
+  cells.push(b);
+ }
+ $("cal").replaceChildren(...cells);
+ $("edit").hidden=!sel;
+ if(sel)$("day").textContent="Giorno "+sel.split("-").reverse().join("/")+" (0 per cancellare)";
+ $("del").textContent="Elimina progetto";$("del").dataset.ok="";
+}
+const COL=["#2f6f5e","#2563b8","#b4461f","#7b45b0","#b02a5b","#8a6200","#0f7285","#5b6b1f"];
+function color(id){return P[id].color||COL[Object.keys(P).sort().indexOf(id)%COL.length]}
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function saldo(q){return (Object.values(q.entries).reduce((a,b)=>a+Math.round(b*100),0)-(q.out||[]).reduce((a,x)=>a+Math.round(x.v*100),0))/100}
+function outs(p){
+ const all=p.out||[],mon=new Date(now);mon.setDate(now.getDate()-(now.getDay()+6)%7);
+ const sum=f=>eur(all.filter(f).reduce((a,x)=>a+x.v,0));
+ $("sums").textContent="Questa settimana: "+sum(x=>x.d>=iso(mon)&&x.d<=iso(now))+" · Questo mese: "+sum(x=>x.d.slice(0,7)===iso(now).slice(0,7));
+ $("list").replaceChildren(...[...all].sort((a,b)=>b.d.localeCompare(a.d)).map(x=>{
+  const r=el("div","","row"),id=cur;
+  r.append(el("b",x.d.split("-").reverse().join("/")+" · −"+eur(x.v)),btn("Annulla","",()=>{P[id].out=P[id].out.filter(y=>y!==x);render();put(id)}));
+  return r;
+ }));
+}
+$("wd").value=iso(now);
+$("take").onclick=()=>{
+ const v=Math.round(+$("wv").value*100)/100,d=$("wd").value,p=P[cur];
+ if(!(v>0)||!d)return;
+ if(v>saldo(p)){$("werr").textContent="Non puoi togliere più di quello che hai.";return}
+ p.out=(p.out||[]).concat({d,v});$("wv").value=$("werr").textContent="";render();put(cur);
+};
+function card(id){
+ const q=P[id],b=btn("","card"+(id===cur&&!adding?" on":""),()=>{cur=id;adding=false;sel=null;goYear();render()});
+ b.style.borderLeft="10px solid "+color(id);if(id===cur&&!adding)b.style.borderColor=color(id);
+ let pic=el("span","🐷","ph");
+ if(q.photo){pic=new Image();pic.src=q.photo;pic.alt=""}
+ const t=el("span","");
+ t.append(el("b",q.name),el("small",eur(saldo(q))+" di "+eur(q.goal)+" · "+q.year,"mu"));
+ b.append(pic,t);return b;
+}
+function el(t,x,c){const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e}
+function btn(x,c,f){const b=el("button",x,c);b.onclick=f;return b}
+function goYear(){const y=P[cur]?.year;if(y&&y!==view.getFullYear())view=new Date(y,y===now.getFullYear()?now.getMonth():0,1)}
+$("year").value=now.getMonth()==11?now.getFullYear()+1:now.getFullYear();
+$("create").onclick=()=>{
+ const name=$("name").value.trim(),goal=+$("goal").value,year=+$("year").value;
+ if(!name||!(goal>0)||!year)return;
+ const used=Object.keys(P).map(color),c=COL.find(x=>!used.includes(x))||COL[used.length%COL.length];
+ cur="p"+Date.now();P[cur]={name,goal,year,color:c,entries:{}};adding=false;sel=null;goYear();
+ $("name").value=$("goal").value="";render();put(cur);
+};
+$("save").onclick=()=>{
+ const v=Math.round(+$("amt").value*100)/100;
+ if(v<0)return;
+ v?P[cur].entries[sel]=v:delete P[cur].entries[sel];
+ const id=cur;sel=null;render();put(id);
+};
+$("prev").onclick=()=>{view.setMonth(view.getMonth()-1);sel=null;render()};
+$("next").onclick=()=>{view.setMonth(view.getMonth()+1);sel=null;render()};
+$("del").onclick=e=>{
+ if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent="Tocca ancora per eliminare";return}
+ const id=cur;delete P[id];sel=null;render();put(id);
+};
+$("photo").onchange=e=>{
+ const f=e.target.files[0],id=cur;e.target.value="";if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{const i=new Image();i.onload=()=>{
+  const c=document.createElement("canvas"),m=Math.min(i.width,i.height);
+  c.width=c.height=200;
+  c.getContext("2d").drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,200,200);
+  if(!P[id])return;
+  P[id].photo=c.toDataURL("image/jpeg",.7);render();put(id);
+ };i.src=r.result};
+ r.readAsDataURL(f);
+};
+function ready(){$("msg").hidden=true;$("app").hidden=false;render()}
+(async()=>{
+ try{
+  const user=await window.claude?.use("user"), d=await window.claude?.use("db");
+  if(user&&d){
+   db=d;path="data/users/"+await user.id();
+   let first=true;
+   db.collection(path).onSnapshot(s=>{
+    P={};s.docs.forEach(x=>{const v=x.data();P[x.id]={...v,entries:{...v.entries}}});
+    if(first){first=false;cur=Object.keys(P)[0];goYear()}
+    ready();
+   },()=>{$("msg").hidden=false;$("msg").textContent="Non riesco a leggere i dati. Ricarica la pagina."});
+   return;
+  }
+ }catch(e){}
+ try{P=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+ ready();$("msg").hidden=false;$("msg").textContent="I dati restano solo su questo dispositivo.";
+})();
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
