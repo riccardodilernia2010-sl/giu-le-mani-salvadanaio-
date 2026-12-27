@@ -51,7 +51,8 @@ section,#tabs button{background:linear-gradient(135deg,rgba(255,255,255,.8),rgba
 <section id="form">
 <b>Nuovo progetto</b>
 <div class="row"><input id="name" placeholder="Nome (es. Vacanze)" maxlength="30"></div>
-<div class="row"><input id="goal" type="number" min="1" placeholder="Quota in €"><input id="year" type="number" aria-label="Anno"></div>
+<div class="row"><input id="goal" type="number" min="1" placeholder="Quota in €"></div>
+<div class="row"><label class="mu" for="end">Entro il</label><input id="end" type="date"></div>
 <div class="row"><button class="p" id="create">Crea progetto</button></div>
 </section>
 <div id="proj">
@@ -90,11 +91,11 @@ function render(){
  const tot=saldo(p);
  outs(p);
  $("proj").style.setProperty("--ac",color(cur));$("proj").style.setProperty("--soft",color(cur)+"2e");
- $("title").textContent=p.name+" · obiettivo "+eur(p.goal)+" nel "+p.year;
+ $("title").textContent=p.name+" · obiettivo "+eur(p.goal)+" entro il "+scad(p).split("-").reverse().join("/");
  $("tot").textContent=eur(tot);
  $("fill").style.width=Math.min(100,tot/p.goal*100)+"%";
- const rest=p.goal-tot, weeks=Math.ceil((new Date(p.year,11,31,23,59)-now)/6048e5);
- $("left").textContent=rest<=0?"Obiettivo raggiunto! 🎉":"Mancano "+eur(rest)+(p.year>=now.getFullYear()&&weeks>0?" · circa "+eur(rest/weeks)+" a settimana":"");
+ const rest=p.goal-tot, weeks=Math.ceil((new Date(scad(p)+"T23:59")-now)/6048e5);
+ $("left").textContent=rest<=0?"Obiettivo raggiunto! 🎉":"Mancano "+eur(rest)+(weeks>0?" · circa "+eur(rest/weeks)+" a settimana":" · scadenza passata");
  const y=view.getFullYear(),m=view.getMonth();
  $("month").textContent=view.toLocaleDateString("it-IT",{month:"long",year:"numeric"});
  const cells=["L","M","M","G","V","S","D"].map(d=>el("span",d,"mu"));
@@ -131,24 +132,25 @@ $("take").onclick=()=>{
  if(v>saldo(p)){$("werr").textContent="Non puoi togliere più di quello che hai.";return}
  p.out=(p.out||[]).concat({d,v});$("wv").value=$("werr").textContent="";render();put(cur);
 };
+function scad(q){return q.end||q.year+"-12-31"}
 function card(id){
  const q=P[id],b=btn("","card"+(id===cur&&!adding?" on":""),()=>{cur=id;adding=false;sel=null;goYear();render()});
  b.style.borderLeft="10px solid "+color(id);if(id===cur&&!adding)b.style.borderColor=color(id);
  let pic=el("span","🐷","ph");
  if(q.photo){pic=new Image();pic.src=q.photo;pic.alt=""}
  const t=el("span","");
- t.append(el("b",q.name),el("small",eur(saldo(q))+" di "+eur(q.goal)+" · "+q.year,"mu"));
+ t.append(el("b",q.name),el("small",eur(saldo(q))+" di "+eur(q.goal)+" · "+scad(q).split("-").reverse().join("/"),"mu"));
  b.append(pic,t);return b;
 }
 function el(t,x,c){const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e}
 function btn(x,c,f){const b=el("button",x,c);b.onclick=f;return b}
 function goYear(){const y=P[cur]?.year;if(y&&y!==view.getFullYear())view=new Date(y,y===now.getFullYear()?now.getMonth():0,1)}
-$("year").value=now.getMonth()==11?now.getFullYear()+1:now.getFullYear();
+$("end").value=(now.getMonth()==11?now.getFullYear()+1:now.getFullYear())+"-12-31";$("end").min=iso(now);
 $("create").onclick=()=>{
- const name=$("name").value.trim(),goal=+$("goal").value,year=+$("year").value;
- if(!name||!(goal>0)||!year)return;
+ const name=$("name").value.trim(),goal=+$("goal").value,end=$("end").value,year=+end.slice(0,4);
+ if(!name||!(goal>0)||!end||end<iso(now))return;
  const used=Object.keys(P).map(color),c=COL.find(x=>!used.includes(x))||COL[used.length%COL.length];
- cur="p"+Date.now();P[cur]={name,goal,year,color:c,entries:{}};adding=false;sel=null;goYear();
+ cur="p"+Date.now();P[cur]={name,goal,year,end,color:c,entries:{}};adding=false;sel=null;goYear();
  $("name").value=$("goal").value="";render();put(cur);
 };
 $("save").onclick=()=>{
